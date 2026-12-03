@@ -102,7 +102,7 @@ solutions/
 
 | 순위 | 스터디원 | 푼 문제 | 진행률 |
 | --- | --- | --- | --- |
-| 🥇 | [@codeforchoi](https://github.com/codeforchoi) | 37 / 51 | 73% |
+| 🥇 | [@codeforchoi](https://github.com/codeforchoi) | 38 / 51 | 75% |
 | 🥈 | [@algoORgoal](https://github.com/algoORgoal) | 4 / 51 | 8% |
 
 ### 📚 주차별 문제
@@ -112,7 +112,7 @@ solutions/
 
 | 문제 | 이슈 | 제출 | 제출자 |
 | --- | --- | --- | --- |
-| [백준 1244 · 스위치 켜고 끄기](https://acmicpc.net/problem/1244) | [#129](https://github.com/ssafy-class-16-room-09/Algorithm-01-02/issues/129) | 1 | [@algoORgoal](https://github.com/algoORgoal) |
+| [백준 1244 · 스위치 켜고 끄기](https://acmicpc.net/problem/1244) | [#129](https://github.com/ssafy-class-16-room-09/Algorithm-01-02/issues/129) | 2 | [@algoORgoal](https://github.com/algoORgoal), [@codeforchoi](https://github.com/codeforchoi) |
 | [백준 13335 · 트럭](https://acmicpc.net/problem/13335) | [#130](https://github.com/ssafy-class-16-room-09/Algorithm-01-02/issues/130) | 1 | [@algoORgoal](https://github.com/algoORgoal) |
 | [백준 14503 · 로봇 청소기](https://acmicpc.net/problem/14503) | [#131](https://github.com/ssafy-class-16-room-09/Algorithm-01-02/issues/131) | 0 | - |
 | [백준 20055 · 컨베이어 벨트 위의 로봇](https://acmicpc.net/problem/20055) | [#132](https://github.com/ssafy-class-16-room-09/Algorithm-01-02/issues/132) | 0 | - |
