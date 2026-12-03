@@ -120,7 +120,7 @@ solutions/
 </details>
 
 <details>
-<summary><b>week-17</b> (4문제)</summary>
+<summary><b>week-17</b> (3문제)</summary>
 
 | 문제 | 이슈 | 제출 | 제출자 |
 | --- | --- | --- | --- |
