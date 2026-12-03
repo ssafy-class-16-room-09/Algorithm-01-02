@@ -96,14 +96,14 @@ solutions/
 
 <!-- algo-study:board:start -->
 
-> 마지막 갱신: 2026-12-03 · 등록된 문제 51개
+> 마지막 갱신: 2026-12-03 · 등록된 문제 50개
 
 ### 🏆 제출 순위
 
 | 순위 | 스터디원 | 푼 문제 | 진행률 |
 | --- | --- | --- | --- |
-| 🥇 | [@codeforchoi](https://github.com/codeforchoi) | 39 / 51 | 76% |
-| 🥈 | [@algoORgoal](https://github.com/algoORgoal) | 4 / 51 | 8% |
+| 🥇 | [@codeforchoi](https://github.com/codeforchoi) | 39 / 50 | 78% |
+| 🥈 | [@algoORgoal](https://github.com/algoORgoal) | 4 / 50 | 8% |
 
 ### 📚 주차별 문제
 
@@ -120,11 +120,10 @@ solutions/
 </details>
 
 <details>
-<summary><b>week-17</b> (4문제)</summary>
+<summary><b>week-17</b> (3문제)</summary>
 
 | 문제 | 이슈 | 제출 | 제출자 |
 | --- | --- | --- | --- |
-| [백준 1000 · A+B](https://acmicpc.net/problem/1000) | [#119](https://github.com/ssafy-class-16-room-09/Algorithm-01-02/issues/119) | 0 | - |
 | [프로그래머스 12913 · 땅따먹기](https://school.programmers.co.kr/learn/courses/30/lessons/12913) | [#114](https://github.com/ssafy-class-16-room-09/Algorithm-01-02/issues/114) | 0 | - |
 | [프로그래머스 43238 · 입국심사](https://school.programmers.co.kr/learn/courses/30/lessons/43238) | [#116](https://github.com/ssafy-class-16-room-09/Algorithm-01-02/issues/116) | 0 | - |
 | [프로그래머스 81302 · 거리두기 확인하기](https://school.programmers.co.kr/learn/courses/30/lessons/81302) | [#115](https://github.com/ssafy-class-16-room-09/Algorithm-01-02/issues/115) | 0 | - |
