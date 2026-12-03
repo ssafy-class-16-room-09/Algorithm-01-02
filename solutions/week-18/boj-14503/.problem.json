@@ -1,0 +1,12 @@
+{
+  "issue": 123,
+  "parentIssue": 120,
+  "week": 18,
+  "platform": "boj",
+  "platformLabel": "백준",
+  "number": "14503",
+  "title": "로봇 청소기",
+  "url": "https://acmicpc.net/problem/14503",
+  "difficulty": null,
+  "deadline": null
+}
