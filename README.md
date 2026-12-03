@@ -124,7 +124,6 @@ solutions/
 
 | 문제 | 이슈 | 제출 | 제출자 |
 | --- | --- | --- | --- |
-| [백준 1000 · A+B](https://acmicpc.net/problem/1000) | [#119](https://github.com/ssafy-class-16-room-09/Algorithm-01-02/issues/119) | 0 | - |
 | [프로그래머스 12913 · 땅따먹기](https://school.programmers.co.kr/learn/courses/30/lessons/12913) | [#114](https://github.com/ssafy-class-16-room-09/Algorithm-01-02/issues/114) | 0 | - |
 | [프로그래머스 43238 · 입국심사](https://school.programmers.co.kr/learn/courses/30/lessons/43238) | [#116](https://github.com/ssafy-class-16-room-09/Algorithm-01-02/issues/116) | 0 | - |
 | [프로그래머스 81302 · 거리두기 확인하기](https://school.programmers.co.kr/learn/courses/30/lessons/81302) | [#115](https://github.com/ssafy-class-16-room-09/Algorithm-01-02/issues/115) | 0 | - |
