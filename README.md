@@ -3,7 +3,7 @@
 문제 링크를 이슈로 등록하면(여러 개 한 번에 가능), 문제마다 하위 이슈가 자동으로 만들어지고
 풀이 폴더 생성부터 제출 검사·현황 집계까지 GitHub Actions가 처리합니다.
 
-- 플랫폼: SWEA, 프로그래머스, LeetCode
+- 플랫폼: SWEA, 프로그래머스, LeetCode, 백준, 코드트리, 정올
 - 언어: Java, Python, JavaScript
 - 구조: 주차별 폴더
 
@@ -33,9 +33,9 @@
 ```
 
 > 플랫폼은 링크 도메인으로 자동 판별합니다.
-> SWEA는 링크에 문제 번호가 없어서 `번호`를 직접 입력해야 합니다. 프로그래머스는 비워 두면 링크에서 자동으로 추출합니다.
-> **제목도 프로그래머스는 비워 두면 문제 페이지에서 자동으로 가져옵니다** — 프로그래머스, LeetCode는 문제만 등록할 땐 링크 한 줄이면 충분합니다.
-> SWEA는 로그인이 필요한 페이지라 제목을 직접 입력해야 합니다.
+> 프로그래머스·백준·정올은 링크에서 문제 번호를, 코드트리는 링크에서 문제 슬러그를 추출합니다. LeetCode는 API에서 번호를 가져옵니다.
+> 프로그래머스·백준·LeetCode는 제목도 자동으로 가져오므로 링크 한 줄로 등록할 수 있습니다. 자동 조회가 실패하면 제목을 직접 입력하세요.
+> SWEA는 제목과 번호를, 코드트리·정올은 제목을 직접 입력하세요. 백준 대회 전용 링크는 문제 번호도 직접 입력해야 합니다.
 
 이 이슈가 **주차 이슈(부모)**가 되고, 문제마다 **하위 이슈(자식)**가 하나씩 만들어져
 [Sub-issues](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/adding-sub-issues)로 연결됩니다.
@@ -67,17 +67,20 @@ PR을 열면 봇이 경로 규칙과 컴파일·문법을 검사하고 결과를
 ```
 solutions/
 └── week-01/
-    └── swea-1859/                ← {플랫폼}-{문제번호}
+    └── swea-1859/                ← {플랫폼}-{문제번호 또는 슬러그}
         ├── .problem.json         ← 워크플로가 생성 (건드리지 마세요)
         ├── README.md             ← 워크플로가 생성
-        ├── JooeonLee/
-        │   └── Solution.java
+        ├── codeforchoi/
+        │   ├── v1/Solution.java  ← 여러 풀이를 제출할 때는 풀이별 하위 폴더 사용
+        │   └── v2/Solution.java
         └── another-member/
-            └── Solution.py
+            └── Solution.py      ← 풀이 하나는 제출자 폴더에 바로 작성
 ```
 
-- 플랫폼 접두사: SWEA → `swea`, 프로그래머스 → `pgs`, LeetCode → `leetcode`
-- 사람마다 폴더를 나눕니다. 풀이 파일 이름은 Java는 `Solution.java`, Python은 `Solution.py`, JavaScript는 `Solution.js`를 권장합니다.
+- 플랫폼 접두사는 SWEA `swea`, 프로그래머스 `pgs`, LeetCode `leetcode`, 백준 `boj`, 코드트리 `ct`, 정올 `jungol`입니다.
+- 코드트리는 문제 번호 자리에 링크의 슬러그를 쓸 수 있습니다. 예시는 `ct-codetree-omakase`입니다.
+- 권장 파일명은 `Solution.java`, `Solution.py`, `Solution.js`입니다. 백준·정올에서 Java 클래스명이 `Main`이면 `Main.java`를 사용합니다.
+- 한 문제에 여러 풀이를 제출할 때는 `v1`, `v2`, `bfs`처럼 풀이별 하위 폴더를 만듭니다. 하위 폴더의 Java 풀이는 각각 컴파일하며, 제출 현황에는 한 번만 집계됩니다.
 - Java는 컴파일하고 Python과 JavaScript는 문법 오류가 없는지 검사합니다.
 - JavaScript는 Node.js 24에서 `node --check Solution.js`로 검사합니다. 풀이 실행이나 정답 검증은 수행하지 않습니다.
 - 폴더 이름은 **본인 GitHub 아이디**와 정확히 같아야 합니다. 다르면 PR 검사에서 막힙니다.

@@ -165,7 +165,71 @@ test('지원하지 않는 플랫폼 링크는 등록이 실패한다', async () 
   const core = makeCore();
   await registerRun({ github, context: issueContext(OWNER, REPO, parent.number, bad), core });
   assert.ok(core._outputs.__failed);
-  assert.match(core._outputs.__failed, /SWEA, 프로그래머스 또는 LeetCode/);
+  assert.match(core._outputs.__failed, /SWEA · 프로그래머스 · LeetCode · 코드트리 · 백준 · 정올/);
+});
+
+test('백준 단축 링크의 번호와 제목을 가져와 정식 주소로 등록하고 재등록 시 기존 제목을 사용한다', async () => {
+  const { data: parent } = await github.rest.issues.create({ title: '[문제] week-18' });
+  const b = body(18, 'https://boj.kr/16236');
+  const fetchCalls = [];
+  const fetchImpl = async (url) => {
+    fetchCalls.push(url);
+    return { ok: true, text: async () => '<title>16236번: 아기 상어</title>' };
+  };
+  const context = issueContext(OWNER, REPO, parent.number, b);
+  const core = makeCore();
+  await registerRun({ github, context, core, fetchImpl });
+  await registerRun({ github, context, core, fetchImpl });
+
+  assert.equal(core._outputs.__failed, undefined);
+  assert.deepEqual(fetchCalls, ['https://acmicpc.net/problem/16236']);
+  const dir = 'solutions/week-18/boj-16236';
+  const meta = readMeta(dir);
+  assert.equal(meta.platform, 'boj');
+  assert.equal(meta.platformLabel, '백준');
+  assert.equal(meta.number, '16236');
+  assert.equal(meta.title, '아기 상어');
+  assert.equal(meta.url, 'https://acmicpc.net/problem/16236');
+  assert.deepEqual(github._state.subIssues.get(parent.number), [meta.issue]);
+
+  const readme = fs.readFileSync(path.join(workspace, dir, 'README.md'), 'utf8');
+  assert.match(readme, /Main\.java, Solution\.py 또는 Solution\.js/);
+  assert.match(readme, /v1\/Main\.java/);
+});
+
+test('코드트리는 하이픈을 포함한 슬러그를, 정올은 URL의 숫자를 식별자로 등록한다', async () => {
+  const { data: parent } = await github.rest.issues.create({ title: '[문제] week-18' });
+  const b = body(18, [
+    'https://www.codetree.ai/training-field/frequent-problems/problems/codetree-omakase | 오마카세',
+    'https://jungol.co.kr/problem/1101?cursor=OCwzLDE= | 신기한 수열',
+  ].join('\n'));
+  const core = makeCore();
+  let fetchCount = 0;
+  const fetchImpl = async () => { fetchCount += 1; };
+  await registerRun({ github, context: issueContext(OWNER, REPO, parent.number, b), core, fetchImpl });
+
+  assert.equal(core._outputs.__failed, undefined);
+  assert.equal(fetchCount, 0);
+  const ct = readMeta('solutions/week-18/ct-codetree-omakase');
+  assert.equal(ct.platformLabel, '코드트리');
+  assert.equal(ct.number, 'codetree-omakase');
+  const jungol = readMeta('solutions/week-18/jungol-1101');
+  assert.equal(jungol.platformLabel, '정올');
+  assert.equal(jungol.number, '1101');
+  assert.equal(jungol.url, 'https://jungol.co.kr/problem/1101');
+});
+
+test('백준·정올의 직접 입력 번호는 숫자만 허용한다', async () => {
+  const { data: parent } = await github.rest.issues.create({ title: '[문제] week-18' });
+  const b = body(18, [
+    'https://acmicpc.net/contest/problem/1234/1 | 아기 상어 | baby-shark',
+    'https://jungol.co.kr/problem/1101 | 신기한 수열 | sequence',
+  ].join('\n'));
+  const core = makeCore();
+  await registerRun({ github, context: issueContext(OWNER, REPO, parent.number, b), core });
+
+  assert.match(core._outputs.__failed, /백준 문제 번호는 숫자여야 합니다/);
+  assert.match(core._outputs.__failed, /정올 문제 번호는 숫자여야 합니다/);
 });
 
 test('LeetCode 링크만 입력하면 API에서 번호와 제목을 가져와 폴더와 sub-issue를 만든다', async () => {

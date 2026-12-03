@@ -4,18 +4,22 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import {
+  canonicalProblemUrl,
   checklistMarker,
   findProblemDirsByParentIssue,
   isSolutionFile,
   leetcodeSlugFromUrl,
+  parseBojTitle,
   parseLeetCodeProblem,
   parseIssueForm,
   parseProblemLine,
   parseProgrammersTitle,
   parseSolutionPath,
+  platformLabel,
   problemDir,
   problemPath,
   problemNumberFromUrl,
+  solutionRoot,
   urlPlatformKey,
   weekDir,
 } from './lib.mjs';
@@ -50,7 +54,21 @@ test('urlPlatformKey: 도메인으로 플랫폼을 판별한다', () => {
   assert.equal(urlPlatformKey('https://swexpertacademy.com/x'), 'swea');
   assert.equal(urlPlatformKey('https://school.programmers.co.kr/x'), 'pgs');
   assert.equal(urlPlatformKey('https://leetcode.com/problems/two-sum/'), 'leetcode');
+  assert.equal(urlPlatformKey('https://www.codetree.ai/training-field/frequent-problems/problems/x'), 'ct');
+  assert.equal(urlPlatformKey('https://acmicpc.net/problem/1000'), 'boj');
+  assert.equal(urlPlatformKey('https://www.acmicpc.net/problem/1000'), 'boj');
+  assert.equal(urlPlatformKey('https://boj.kr/1000'), 'boj');
+  assert.equal(urlPlatformKey('https://www.jungol.co.kr/problem/1101?cursor=abc'), 'jungol');
+  assert.equal(urlPlatformKey('https://notacmicpc.net/problem/1000'), null);
+  assert.equal(urlPlatformKey('https://example.com/?url=www.codetree.ai'), null);
   assert.equal(urlPlatformKey('https://example.com/x'), null);
+});
+
+test('platformLabel: 사이트 이름을 플랫폼 라벨로 표시한다', () => {
+  assert.equal(platformLabel('ct'), '코드트리');
+  assert.equal(platformLabel('boj'), '백준');
+  assert.equal(platformLabel('jungol'), '정올');
+  assert.equal(platformLabel('leetcode'), 'LeetCode');
 });
 
 test('leetcodeSlugFromUrl: LeetCode 문제 URL에서 slug를 추출한다', () => {
@@ -67,9 +85,37 @@ test('parseLeetCodeProblem: GraphQL 응답에서 번호와 제목을 추출한�
   assert.equal(parseLeetCodeProblem({ data: { question: null } }), null);
 });
 
-test('problemNumberFromUrl: 프로그래머스 링크에서만 번호를 뽑는다', () => {
+test('problemNumberFromUrl: 문제 링크에서 번호 또는 슬러그를 뽑는다', () => {
   assert.equal(problemNumberFromUrl('https://school.programmers.co.kr/learn/courses/30/lessons/12345'), '12345');
   assert.equal(problemNumberFromUrl('https://swexpertacademy.com/main/code/problem/problemDetail.do?contestProbId=1'), null);
+  assert.equal(
+    problemNumberFromUrl('https://www.codetree.ai/training-field/frequent-problems/problems/codetree-omakase'),
+    'codetree-omakase',
+  );
+  assert.equal(problemNumberFromUrl('https://www.codetree.ai/frequent-problems/artistry/description'), 'artistry');
+  assert.equal(problemNumberFromUrl('https://acmicpc.net/problem/16236'), '16236');
+  assert.equal(problemNumberFromUrl('https://www.acmicpc.net/problem/1000?foo=1'), '1000');
+  assert.equal(problemNumberFromUrl('https://boj.kr/1000'), '1000');
+  assert.equal(problemNumberFromUrl('https://acmicpc.net/problem/status/1000'), null);
+  assert.equal(problemNumberFromUrl('https://acmicpc.net/contest/problem/1234/1'), null);
+  assert.equal(problemNumberFromUrl('https://jungol.co.kr/problem/1101?cursor=OCwzLDE='), '1101');
+  assert.equal(problemNumberFromUrl('https://jungol.co.kr/problem/1101/'), '1101');
+});
+
+test('canonicalProblemUrl: 백준과 정올 링크를 정식 문제 주소로 통일한다', () => {
+  assert.equal(canonicalProblemUrl('boj', 'https://www.acmicpc.net/problem/1000', '1000'), 'https://acmicpc.net/problem/1000');
+  assert.equal(canonicalProblemUrl('boj', 'https://boj.kr/1000', '1000'), 'https://acmicpc.net/problem/1000');
+  assert.equal(canonicalProblemUrl('jungol', 'https://www.jungol.co.kr/problem/1101?cursor=abc', '1101'), 'https://jungol.co.kr/problem/1101');
+  assert.equal(canonicalProblemUrl('boj', 'https://acmicpc.net/x', ''), 'https://acmicpc.net/x');
+  const pgs = 'https://school.programmers.co.kr/learn/courses/30/lessons/1';
+  assert.equal(canonicalProblemUrl('pgs', pgs, '1'), pgs);
+});
+
+test('parseBojTitle: 문제 번호가 일치하는 페이지에서 엔티티를 푼 제목을 읽는다', () => {
+  assert.equal(parseBojTitle('<title>1000번: A+B</title>', '1000'), 'A+B');
+  assert.equal(parseBojTitle('<title>1번: Tom &amp; Jerry &#x3c;3&#62;</title>'), 'Tom & Jerry <3>');
+  assert.equal(parseBojTitle('<title>Baekjoon Online Judge</title>', '1'), null);
+  assert.equal(parseBojTitle('<title>1001번: A-B</title>', '1000'), null);
 });
 
 test('parseProgrammersTitle: <title> 태그에서 문제 제목만 뽑는다', () => {
@@ -101,6 +147,17 @@ test('parseSolutionPath: 규칙에 맞는 경로를 해석한다', () => {
     dir: 'solutions/week-01/swea-1859/JooeonLee',
     problemDir: 'solutions/week-01/swea-1859',
   });
+});
+
+test('solutionRoot: 하이픈이 있는 코드트리 문제에서 풀이별 루트를 찾는다', () => {
+  const dir = 'solutions/week-18/ct-codetree-omakase/codeforchoi';
+  const flat = parseSolutionPath(`${dir}/Solution.java`);
+  const nested = parseSolutionPath(`${dir}/v2/pkg/Main.java`);
+  assert.equal(nested.platform, 'ct');
+  assert.equal(nested.number, 'codetree-omakase');
+  assert.equal(nested.file, 'v2/pkg/Main.java');
+  assert.equal(solutionRoot(flat), dir);
+  assert.equal(solutionRoot(nested), `${dir}/v2`);
 });
 
 test('parseSolutionPath: 규칙에 안 맞으면 null', () => {

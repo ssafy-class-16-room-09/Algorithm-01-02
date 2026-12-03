@@ -2,20 +2,38 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   REVIEW_MARKER,
+  SOLUTION_VARIANT_RE,
   ensureLabels,
   isSolutionFile,
   parseSolutionPath,
   platformLabel,
   readProblemMeta,
+  solutionRoot,
   upsertComment,
 } from './lib.mjs';
 
+function isSolutionEntry(entry) {
+  return entry.isFile() && isSolutionFile(entry.name);
+}
+
+function hasMixedSolutionLayouts(workspace, dir, { direct, nested }) {
+  if (direct && nested) return true;
+  const memberPath = path.join(workspace, dir);
+  if (!fs.existsSync(memberPath)) return false;
+
+  // 이전 PR의 풀이도 포함해, 현재 체크아웃의 제출자 폴더를 확인한다.
+  const entries = fs.readdirSync(memberPath, { withFileTypes: true });
+  if (nested) return entries.some(isSolutionEntry);
+  return entries.some((entry) => entry.isDirectory()
+    && fs.readdirSync(path.join(memberPath, entry.name), { recursive: true, withFileTypes: true }).some(isSolutionEntry));
+}
+
 /**
  * PR에 담긴 파일들이 스터디 규칙을 지키는지 검사한다.
- *  - solutions/week-XX/{platform}-{번호}/{본인아이디}/*.{java,py,js} 경로인지
+ *  - solutions/week-XX/{platform}-{번호}/{본인아이디}/ 아래에 풀이를 두는지
  *  - 남의 폴더를 건드리지는 않았는지
  *  - Java, Python 또는 JavaScript 풀이 파일이 실제로 들어 있는지
- * 검사할 Java 디렉터리와 Python/JavaScript 파일 목록을 다음 스텝으로 넘긴다.
+ * 풀이별 Java 컴파일 루트와 Python/JavaScript 파일 목록을 다음 스텝으로 넘긴다.
  */
 export async function run({ github, context, core }) {
   const workspace = process.env.GITHUB_WORKSPACE || process.cwd();
@@ -33,6 +51,7 @@ export async function run({ github, context, core }) {
   const errors = [];
   const warnings = [];
   const dirs = new Set();
+  const layouts = new Map();
   const pythonFiles = [];
   const javascriptFiles = [];
   const problems = new Map();
@@ -45,7 +64,7 @@ export async function run({ github, context, core }) {
     if (file.status === 'removed') continue;
 
     // 문제 폴더 자체의 메타 파일은 워크플로가 만든 것이라 그대로 통과시킨다.
-    if (/^solutions\/week-\d{2}\/[a-z]+-[A-Za-z0-9_]+\/(README\.md|\.problem\.json)$/.test(p)) {
+    if (/^solutions\/week-\d{2}\/[a-z]+-[A-Za-z0-9_-]+\/(README\.md|\.problem\.json)$/.test(p)) {
       warnings.push(`\`${p}\` — 문제 폴더 공용 파일을 수정했습니다. 의도한 변경인지 확인해 주세요.`);
       continue;
     }
@@ -58,7 +77,7 @@ export async function run({ github, context, core }) {
     const parsed = parseSolutionPath(p);
     if (!parsed) {
       errors.push(
-        `\`${p}\` — 경로 규칙에 맞지 않습니다. \`solutions/week-01/leetcode-1/${author}/Solution.java\` 형태여야 합니다.`,
+        `\`${p}\` — 경로 규칙에 맞지 않습니다. \`solutions/week-01/leetcode-1/${author}/Solution.java\` 또는 \`solutions/week-01/leetcode-1/${author}/v1/Solution.java\` 형태여야 합니다.`,
       );
       continue;
     }
@@ -75,9 +94,26 @@ export async function run({ github, context, core }) {
       continue;
     }
 
+    const root = solutionRoot(parsed);
+    const nested = root !== parsed.dir;
+    if (nested) {
+      const variant = root.slice(parsed.dir.length + 1);
+      if (!SOLUTION_VARIANT_RE.test(variant)) {
+        errors.push(
+          `\`${p}\` — 풀이 하위 폴더 이름(\`${variant}\`)에는 영문·숫자·\`.\`·\`_\`·\`-\`만 쓸 수 있습니다. (예: \`${parsed.dir}/v2/Solution.java\`)`,
+        );
+        continue;
+      }
+    }
+
+    const layout = layouts.get(parsed.dir) ?? { direct: false, nested: false };
+    if (nested) layout.nested = true;
+    else layout.direct = true;
+    layouts.set(parsed.dir, layout);
+
     if (p.endsWith('.java')) {
       javaCount += 1;
-      dirs.add(parsed.dir);
+      dirs.add(root);
     } else if (p.endsWith('.py')) {
       pythonCount += 1;
       pythonFiles.push(p);
@@ -88,6 +124,14 @@ export async function run({ github, context, core }) {
 
     if (!problems.has(parsed.problemDir)) {
       problems.set(parsed.problemDir, readProblemMeta(workspace, parsed.problemDir));
+    }
+  }
+
+  for (const [dir, layout] of layouts) {
+    if (hasMixedSolutionLayouts(workspace, dir, layout)) {
+      errors.push(
+        `\`${dir}\`에 바로 둔 풀이와 하위 폴더 풀이가 함께 있습니다. 같은 문제의 풀이 파일은 본인 폴더에 모으거나 \`${dir}/v1/\` 같은 풀이별 폴더에 나누어 주세요.`,
+      );
     }
   }
 

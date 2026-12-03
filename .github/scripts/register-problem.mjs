@@ -2,11 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   REGISTER_MARKER,
+  canonicalProblemUrl,
   checklistMarker,
   ensureLabels,
   findProblemMetaByUrl,
   findProblemDirsByParentIssue,
   getMembers,
+  parseBojTitle,
   parseIssueForm,
   parseLeetCodeProblem,
   parseProblemLine,
@@ -21,19 +23,17 @@ import {
   weekDir,
 } from './lib.mjs';
 
-/**
- * 프로그래머스는 로그인 없이도 <title>에 문제 제목이 그대로 내려오길래,
- * 제목을 안 적으면 페이지에서 긁어온다. 실패하면(느림/구조 변경/네트워크 오류) null —
- * 호출 쪽에서 "제목을 입력해 주세요" 에러로 안전하게 떨어진다.
- */
-async function fetchProgrammersTitle(url, fetchImpl) {
+const TITLE_PARSERS = { pgs: parseProgrammersTitle, boj: parseBojTitle };
+
+/** 공개 문제 페이지에서 제목을 가져온다. 조회나 파싱에 실패하면 직접 입력을 안내한다. */
+async function fetchTitle(url, number, parseTitle, fetchImpl) {
   try {
     const res = await fetchImpl(url, {
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; algo-study-bot)' },
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return null;
-    return parseProgrammersTitle(await res.text());
+    return parseTitle(await res.text(), number);
   } catch {
     return null;
   }
@@ -109,47 +109,50 @@ export async function run({ github, context, core, fetchImpl = fetch }) {
   const items = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const { url, title: rawTitle, number: rawNumber, difficulty, deadline } = parseProblemLine(line);
+    const { url: rawUrl, title: rawTitle, number: rawNumber, difficulty, deadline } = parseProblemLine(line);
     const lineErrors = [];
 
-    if (!/^https?:\/\//.test(url)) lineErrors.push('링크가 올바른 URL이 아닙니다');
+    if (!/^https?:\/\//i.test(rawUrl)) lineErrors.push('링크가 올바른 URL이 아닙니다');
 
-    const pKey = urlPlatformKey(url);
-    if (!pKey) lineErrors.push('SWEA, 프로그래머스 또는 LeetCode 링크만 지원합니다');
+    const pKey = urlPlatformKey(rawUrl);
+    if (!pKey) lineErrors.push('SWEA · 프로그래머스 · LeetCode · 코드트리 · 백준 · 정올 링크만 지원합니다');
 
-    let number = rawNumber;
-    if (!number) number = problemNumberFromUrl(url) || '';
+    let number = rawNumber || problemNumberFromUrl(rawUrl) || '';
 
     let title = rawTitle;
-    const existingByUrl = pKey === 'leetcode' ? findProblemMetaByUrl(workspace, url) : null;
+    const existingByUrl = pKey === 'leetcode' ? findProblemMetaByUrl(workspace, rawUrl) : null;
     if (existingByUrl) {
       number ||= existingByUrl.number;
       title ||= existingByUrl.title;
     }
 
-    if (pKey === 'leetcode' && (!number || !title) && !existingByUrl) {
-      const problem = await fetchLeetCodeProblem(url, fetchImpl);
+    if (pKey === 'leetcode' && (!number || !title) && !existingByUrl && !lineErrors.length) {
+      const problem = await fetchLeetCodeProblem(rawUrl, fetchImpl);
       if (problem) {
         number ||= problem.number;
         title ||= problem.title;
       }
     }
 
-    if (!/^[A-Za-z0-9_]+$/.test(number)) {
-      lineErrors.push('번호를 입력해 주세요 (SWEA는 직접 입력, 프로그래머스는 URL, LeetCode는 API에서 자동 추출됩니다)');
+    if (!/^[A-Za-z0-9_-]+$/.test(number)) {
+      lineErrors.push('번호를 입력해 주세요 (SWEA는 직접 입력, 프로그래머스·백준·정올은 링크에서 번호를, 코드트리는 슬러그를, LeetCode는 API에서 번호를 가져옵니다)');
+    } else if ((pKey === 'boj' || pKey === 'jungol') && !/^\d+$/.test(number)) {
+      lineErrors.push(`${platformLabel(pKey)} 문제 번호는 숫자여야 합니다`);
     }
+    const url = canonicalProblemUrl(pKey, rawUrl, number);
 
-    if (!title && weekValid && pKey && /^[A-Za-z0-9_]+$/.test(number)) {
+    if (!title && weekValid && !lineErrors.length) {
       // 같은 부모 이슈가 이미 등록해 둔 문제라면, 네트워크를 또 타지 않고 기존 제목을 그대로 쓴다.
       const existing = readProblemMeta(workspace, problemPath(week, pKey, number));
       if (existing?.parentIssue === parentIssue.number) title = existing.title;
     }
-    if (!title && pKey === 'pgs') {
-      title = (await fetchProgrammersTitle(url, fetchImpl)) || '';
+    const parseTitle = TITLE_PARSERS[pKey];
+    if (!title && parseTitle && !lineErrors.length) {
+      title = (await fetchTitle(url, number, parseTitle, fetchImpl)) || '';
     }
-    if (!title) {
+    if (!title && !(parseTitle && lineErrors.length)) {
       lineErrors.push(
-        pKey === 'pgs' || pKey === 'leetcode'
+        parseTitle || pKey === 'leetcode'
           ? '제목을 자동으로 가져오지 못했습니다. 링크를 확인하거나 제목을 직접 입력해 주세요.'
           : '제목을 입력해 주세요',
       );
@@ -327,6 +330,7 @@ export async function run({ github, context, core, fetchImpl = fetch }) {
     };
     fs.writeFileSync(path.join(absDir, '.problem.json'), `${JSON.stringify(meta, null, 2)}\n`);
 
+    const javaFile = pKey === 'boj' || pKey === 'jungol' ? 'Main.java' : 'Solution.java';
     const readme = [
       `# ${platformLabel(pKey)} ${number} · ${title}`,
       '',
@@ -341,12 +345,13 @@ export async function run({ github, context, core, fetchImpl = fetch }) {
       '```bash',
       `git switch -c solve/${weekDir(week)}-${pKey}-${number}-$(git config user.name)`,
       `mkdir -p ${dir}/<본인-github-아이디>`,
-      `# ${dir}/<본인-github-아이디>/Solution.java, Solution.py 또는 Solution.js 에 풀이 작성`,
+      `# ${dir}/<본인-github-아이디>/${javaFile}, Solution.py 또는 Solution.js 에 풀이 작성`,
       '```',
       '',
       '- 폴더 이름은 **본인 GitHub 아이디**와 정확히 같아야 합니다.',
-      '- 파일은 `.java`, `.py` 또는 `.js`만 올립니다. 클래스명 충돌을 막기 위해 사람마다 폴더를 분리합니다.',
+      '- 풀이 파일은 `.java`, `.py` 또는 `.js`를 사용합니다. 클래스명 충돌을 막기 위해 사람마다 폴더를 분리합니다.',
       '- 다른 사람 폴더는 건드리지 않습니다. (PR 검사에서 막힙니다)',
+      `- 풀이를 여러 개 올릴 때는 본인 폴더 아래에 하위 폴더를 나누세요. 예) \`${dir}/<아이디>/v1/${javaFile}\`, \`.../v2/${javaFile}\` (Java는 폴더마다 따로 컴파일)`,
       '',
       '## 제출 현황',
       '',

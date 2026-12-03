@@ -45,14 +45,14 @@ jobs:
           set -uo pipefail
           status=0
           : > compile.log
-          # SWEA/프로그래머스 Java 풀이는 보통 클래스명이 Solution이라 서로 충돌한다.
-          # 제출자 폴더 단위로 따로 컴파일해서 이를 피한다.
-          for dir in $DIRS; do
-            mapfile -t files < <(find "$dir" -name '*.java')
+          # 제출자 폴더 또는 풀이별 하위 폴더마다 따로 컴파일해 클래스명 충돌을 피한다.
+          read -r -a dirs <<< "$DIRS"
+          for dir in "${dirs[@]}"; do
+            mapfile -d '' -t files < <(find "$dir" -type f -name '*.java' -print0)
             if [ ${#files[@]} -eq 0 ]; then
               continue
             fi
-            out="build/$(echo "$dir" | tr '/' '_')"
+            out="build/$dir"
             mkdir -p "$out"
             echo "==> javac $dir" >> compile.log
             if ! javac -encoding UTF-8 -d "$out" "${files[@]}" >>compile.log 2>&1; then

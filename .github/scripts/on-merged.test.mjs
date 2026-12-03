@@ -134,6 +134,23 @@ test('지원하지 않는 파일은 제출로 집계하지 않는다', async () 
   assert.doesNotMatch(checklist.body, /- \[x\] @alice/);
 });
 
+test('코드트리의 풀이별 하위 폴더는 문제 체크리스트에서 한 번만 집계한다', async () => {
+  const { data: parent } = await github.rest.issues.create({ title: '[문제] week-18' });
+  const b = body(18, 'https://www.codetree.ai/training-field/frequent-problems/problems/codetree-omakase | 오마카세');
+  await registerRun({ github, context: issueContext(OWNER, REPO, parent.number, b), core: makeCore() });
+
+  const dir = 'solutions/week-18/ct-codetree-omakase';
+  github._state.prFiles = [
+    { filename: `${dir}/alice/v1/Solution.java`, status: 'added' },
+    { filename: `${dir}/alice/v2/Solution.js`, status: 'added' },
+  ];
+  await mergedRun({ github, context: prContext(OWNER, REPO, 1, 'alice'), core: makeCore() });
+
+  const checklist = github._state.comments.find((c) => c.body.includes(checklistMarker(dir)));
+  assert.equal((checklist.body.match(/- \[x\] @alice/g) || []).length, 1);
+  assert.match(checklist.body, /- \[ \] @bob/);
+});
+
 test('한 명만 제출하면 그 문제 이슈는 열려있는다', async () => {
   const { dirA, metaA } = await registerTwoProblems();
   writeSolution(`${dirA}/alice/Solution.java`);

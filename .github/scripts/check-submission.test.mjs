@@ -99,6 +99,82 @@ test('LeetCode Java, Python, JavaScript 풀이를 모두 제출 경로로 검사
   assert.equal(core._outputs.__failed, '풀이 검사 실패');
 });
 
+test('풀이별 Java 컴파일 루트를 분리하고 Python과 JavaScript 파일도 검사한다', async () => {
+  const github = createMockGithub();
+  const context = prContext(OWNER, REPO, 1, 'alice');
+  const core = makeCore();
+  const problemDir = 'solutions/week-18/ct-codetree-omakase';
+  const authorDir = `${problemDir}/alice`;
+  const python = `${authorDir}/dfs/Solution.py`;
+  const javascript = `${authorDir}/dfs/Solution.js`;
+  const paths = [
+    `${authorDir}/v1/Solution.java`,
+    `${authorDir}/v1/pkg/Helper.java`,
+    `${authorDir}/v2/Solution.java`,
+    python,
+    javascript,
+    `${problemDir}/README.md`,
+  ];
+  github._state.prFiles = paths.map((filename) => ({ filename, status: 'added' }));
+  await github.rest.issues.create({ title: '코드트리 풀이 PR' });
+
+  await run({ github, context, core });
+
+  assert.equal(core._outputs.has_errors, 'false');
+  assert.equal(core._outputs.dirs, `${authorDir}/v1 ${authorDir}/v2`);
+  assert.equal(core._outputs.java_count, '3');
+  assert.equal(core._outputs.python_files, python);
+  assert.equal(core._outputs.javascript_files, javascript);
+  const state = JSON.parse(fs.readFileSync(path.join(workspace, 'check-state.json'), 'utf8'));
+  assert.equal(state.warnings.length, 1);
+  assert.match(state.warnings[0], /문제 폴더 공용 파일/);
+});
+
+test('세 언어의 풀이 하위 폴더 이름을 검사한다', async () => {
+  const github = createMockGithub();
+  const context = prContext(OWNER, REPO, 1, 'alice');
+  const core = makeCore();
+  github._state.prFiles = ['java', 'py', 'js'].map((ext) => ({
+    filename: `solutions/week-18/boj-1000/alice/with space/Solution.${ext}`,
+    status: 'added',
+  }));
+  await github.rest.issues.create({ title: '폴더 이름이 잘못된 풀이 PR' });
+
+  await run({ github, context, core });
+
+  assert.equal(core._outputs.__failed, '제출 경로 규칙 위반');
+  const state = JSON.parse(fs.readFileSync(path.join(workspace, 'check-state.json'), 'utf8'));
+  assert.equal(state.errors.length, 3);
+  for (const error of state.errors) assert.match(error, /풀이 하위 폴더 이름/);
+});
+
+for (const [name, addedFiles, checkedOutFile] of [
+  ['동일 PR에서', ['Solution.java', 'v1/Solution.py']],
+  ['기존의 바로 둔 풀이에 하위 폴더를 추가할 때', ['v1/Solution.py'], 'Solution.java'],
+  ['기존 하위 폴더에 바로 둔 풀이를 추가할 때', ['Solution.js'], 'v1/pkg/Solution.java'],
+]) {
+  test(`${name} 본인 폴더와 풀이별 하위 폴더에 소스를 섞으면 막는다`, async () => {
+    const github = createMockGithub();
+    const context = prContext(OWNER, REPO, 1, 'alice');
+    const core = makeCore();
+    const dir = 'solutions/week-18/jungol-1101/alice';
+    if (checkedOutFile) {
+      const file = path.join(workspace, dir, checkedOutFile);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, '');
+    }
+    github._state.prFiles = addedFiles.map((file) => ({ filename: `${dir}/${file}`, status: 'added' }));
+    await github.rest.issues.create({ title: '서로 다른 제출 방식을 섞은 PR' });
+
+    await run({ github, context, core });
+
+    assert.equal(core._outputs.__failed, '제출 경로 규칙 위반');
+    const state = JSON.parse(fs.readFileSync(path.join(workspace, 'check-state.json'), 'utf8'));
+    assert.equal(state.errors.length, 1);
+    assert.match(state.errors[0], /바로 둔 풀이와 하위 폴더 풀이가 함께/);
+  });
+}
+
 for (const [name, source, expectedStatus] of [
   ['정상 JavaScript는 실행 없이 문법 검사에 통과한다', 'throw new Error("풀이가 실행되면 안 됩니다");', 0],
   ['문법 오류 JavaScript는 실패 로그와 함께 보고한다', 'function solution( {', 1],

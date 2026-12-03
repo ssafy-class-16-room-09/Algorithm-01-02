@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        문제 목록에 링크만 있으면 나머지는 워크플로가 처리합니다. (플랫폼은 링크로 자동 판별, 번호와 제목은 플랫폼별로 자동 추출)
+        플랫폼은 링크로 자동 판별하며, 번호와 제목은 플랫폼별로 자동 추출합니다.
         등록 후 잘못된 값이 있으면 **이슈 본문을 수정**하세요. 자동으로 다시 검사합니다.
 
   - type: input
@@ -23,16 +23,18 @@ body:
     attributes:
       label: 문제 목록
       description: |
-        프로그래머스와 LeetCode는 링크만 한 줄씩 적어도 됩니다 (제목·번호를 자동으로 채웁니다).
-        그 외에는 한 줄에 문제 하나씩, `|`(파이프)로 구분해서 입력하세요.
+        한 줄에 문제 하나씩 입력하세요. 프로그래머스·LeetCode·백준은 링크만 입력해도 제목과 번호를 가져옵니다.
         형식: `링크 | 제목(선택) | 번호(선택) | 난이도(선택) | 마감일(선택)`
-        - 링크: SWEA(swexpertacademy.com), 프로그래머스(programmers.co.kr) 또는 LeetCode(leetcode.com) 링크를 지원합니다.
-        - 제목: 프로그래머스와 LeetCode는 비워 두면 문제 페이지/API에서 자동으로 가져옵니다. SWEA는 직접 입력해야 합니다.
-        - 번호: SWEA는 직접 입력해야 합니다. 프로그래머스는 URL에서, LeetCode는 API에서 자동 추출됩니다.
+        - 링크는 SWEA(swexpertacademy.com), 프로그래머스(programmers.co.kr), LeetCode(leetcode.com), 백준(acmicpc.net, boj.kr), 코드트리(codetree.ai), 정올(jungol.co.kr)을 지원합니다.
+        - 제목은 SWEA·코드트리·정올에서 직접 입력합니다. 자동 조회에 실패한 경우에도 제목을 입력해 주세요.
+        - 번호는 프로그래머스·백준·정올 링크에서 자동 추출합니다. 코드트리는 링크의 문제 슬러그를 사용하고, LeetCode는 API에서 번호를 가져옵니다. SWEA와 백준 대회 전용 링크는 번호를 직접 입력해 주세요.
         - 난이도 / 마감일: 문제마다 다르면 각 줄에, 비워도 됩니다.
       placeholder: |
         https://school.programmers.co.kr/learn/courses/30/lessons/42627
         https://leetcode.com/problems/two-sum/
+        https://acmicpc.net/problem/16236
+        https://www.codetree.ai/training-field/frequent-problems/problems/codetree-omakase | 코드트리 오마카세
+        https://jungol.co.kr/problem/1101 | 신기한 수열
         https://school.programmers.co.kr/learn/courses/30/lessons/12912 | | | Lv.1 | 2026-08-10
         https://swexpertacademy.com/main/code/problem/problemDetail.do?contestProbId=... | 백만 장자 프로젝트 | 1859 | D2 |
     validations:

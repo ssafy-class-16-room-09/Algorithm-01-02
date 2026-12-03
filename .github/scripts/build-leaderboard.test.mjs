@@ -81,3 +81,22 @@ test('JavaScript만 제출한 작성자도 집계하고 같은 문제의 여러 
   assert.doesNotMatch(readme, /@dave/);
   assert.match(readme, /\| 3 \|/);
 });
+
+test('풀이별 하위 폴더는 작성자마다 한 번 집계하고 메모 폴더는 제외한다', () => {
+  const dir = path.join(workspace, 'solutions/week-18/ct-codetree-omakase');
+  for (const file of [
+    'alice/v1/Solution.java', 'alice/v2/Solution.java', 'bob/bfs/Solution.py',
+    'carol/dp/Solution.js', 'dave/v1/NOTE.md',
+  ]) {
+    const filename = path.join(dir, file);
+    fs.mkdirSync(path.dirname(filename), { recursive: true });
+    fs.writeFileSync(filename, '');
+  }
+
+  const readme = runBuild({ GITHUB_REPOSITORY: 'owner/repo' });
+  assert.match(readme, /ct-codetree-omakase[^\n]*\| 3 \|/);
+  assert.match(readme, /@alice.*\| 2 \/ 2 \| 100%/);
+  assert.match(readme, /@bob.*\| 2 \/ 2 \| 100%/);
+  assert.match(readme, /@carol.*\| 1 \/ 2 \| 50%/);
+  assert.doesNotMatch(readme, /@dave/);
+});

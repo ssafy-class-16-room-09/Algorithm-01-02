@@ -30,6 +30,13 @@ function listDirs(dir) {
     .sort();
 }
 
+function hasSolution(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).some((entry) => {
+    if (entry.isDirectory()) return hasSolution(path.join(dir, entry.name));
+    return entry.isFile() && isSolutionFile(entry.name);
+  });
+}
+
 const problems = [];
 const solvedBy = new Map();
 
@@ -48,9 +55,7 @@ for (const week of listDirs(SOLUTIONS)) {
     }
 
     const authors = listDirs(problemDir).filter((author) =>
-      fs
-        .readdirSync(path.join(problemDir, author))
-        .some(isSolutionFile),
+      hasSolution(path.join(problemDir, author)),
     );
 
     for (const author of authors) {

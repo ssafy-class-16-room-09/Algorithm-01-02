@@ -26,28 +26,70 @@ export function parseIssueForm(body = '') {
   return fields;
 }
 
+const PLATFORM_LABELS = new Map([
+  ['swea', 'SWEA'],
+  ['pgs', '프로그래머스'],
+  ['leetcode', 'LeetCode'],
+  ['ct', '코드트리'],
+  ['boj', '백준'],
+  ['jungol', '정올'],
+]);
+
 export function platformLabel(key) {
-  return key === 'swea' ? 'SWEA' : key === 'pgs' ? '프로그래머스' : key === 'leetcode' ? 'LeetCode' : key;
+  return PLATFORM_LABELS.get(key) ?? key;
+}
+
+function hostIs(hostname, domain) {
+  return hostname === domain || hostname.endsWith(`.${domain}`);
+}
+
+function platformKeyFromHostname(hostname) {
+  if (hostIs(hostname, 'swexpertacademy.com')) return 'swea';
+  if (hostIs(hostname, 'programmers.co.kr')) return 'pgs';
+  if (hostname === 'leetcode.com' || hostname === 'www.leetcode.com') return 'leetcode';
+  if (hostIs(hostname, 'codetree.ai')) return 'ct';
+  if (hostIs(hostname, 'acmicpc.net') || hostname === 'boj.kr') return 'boj';
+  if (hostIs(hostname, 'jungol.co.kr')) return 'jungol';
+  return null;
 }
 
 /** 문제 링크 도메인으로부터 플랫폼을 추정한다. 알 수 없는 도메인이면 null. */
 export function urlPlatformKey(url = '') {
-  let hostname;
   try {
-    hostname = new URL(url).hostname.toLowerCase();
+    return platformKeyFromHostname(new URL(url).hostname);
   } catch {
     return null;
   }
-  if (hostname === 'swexpertacademy.com' || hostname.endsWith('.swexpertacademy.com')) return 'swea';
-  if (hostname === 'programmers.co.kr' || hostname.endsWith('.programmers.co.kr')) return 'pgs';
-  if (hostname === 'leetcode.com' || hostname === 'www.leetcode.com') return 'leetcode';
-  return null;
 }
 
-/** 프로그래머스 링크에서는 문제 번호를 뽑아낼 수 있다. SWEA/LeetCode는 URL에 번호가 없다. */
+/** 백준 단축 URL과 백준·정올의 쿼리 문자열을 정리한다. */
+export function canonicalProblemUrl(pKey, url, number) {
+  if (!/^\d+$/.test(number || '')) return url;
+  if (pKey === 'boj') return `https://acmicpc.net/problem/${number}`;
+  if (pKey === 'jungol') return `https://jungol.co.kr/problem/${number}`;
+  return url;
+}
+
+/** 프로그래머스·백준·정올 문제 번호와 코드트리 문제 슬러그를 링크에서 추출한다. */
 export function problemNumberFromUrl(url = '') {
-  const pgs = url.match(/lessons\/(\d+)/);
-  if (pgs) return pgs[1];
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  const { hostname, pathname } = parsed;
+  switch (platformKeyFromHostname(hostname)) {
+    case 'pgs':
+      return pathname.match(/\/lessons\/(\d+)(?:\/|$)/)?.[1] ?? null;
+    case 'ct':
+      return pathname.match(/^\/(?:[\w-]+\/)*(?:frequent-problems|problems)\/([a-z0-9][a-z0-9-]*)(?:\/|$)/i)?.[1] ?? null;
+    case 'boj':
+      if (hostname === 'boj.kr') return pathname.match(/^\/(\d+)(?:\/|$)/)?.[1] ?? null;
+      return pathname.match(/^\/problem\/(\d+)(?:\/|$)/)?.[1] ?? null;
+    case 'jungol':
+      return pathname.match(/^\/problem\/(\d+)(?:\/|$)/)?.[1] ?? null;
+  }
   return null;
 }
 
@@ -83,6 +125,19 @@ export function parseProgrammersTitle(html = '') {
   return m ? m[1].trim() : null;
 }
 
+/** 백준 문제 페이지의 "{번호}번: {제목}"에서 제목을 추출한다. */
+export function parseBojTitle(html = '', number) {
+  const match = html.match(/<title>\s*(\d+)번:\s*([\s\S]+?)\s*<\/title>/);
+  if (!match || (number && match[1] !== String(number))) return null;
+  const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+  const title = match[2].replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (entity, name) => {
+    if (!name.startsWith('#')) return entities[name.toLowerCase()];
+    const codePoint = Number(name.slice(1).replace(/^x/i, '0x'));
+    return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : entity;
+  });
+  return title.trim() || null;
+}
+
 /**
  * "문제 목록" 필드의 한 줄을 해석한다.
  * 형식: `링크 | 제목 | 번호(선택) | 난이도(선택) | 마감일(선택)`
@@ -108,13 +163,13 @@ export function problemPath(week, pKey, number) {
 }
 
 /**
- * solutions/week-01/swea-1859/JooeonLee/Solution.java 형태의 경로를 해석한다.
+ * solutions/week-01/swea-1859/codeforchoi/Solution.java 형태의 경로를 해석한다.
  * 규칙에 맞지 않으면 null.
  */
 export function parseSolutionPath(filePath) {
   const m = filePath
     .replace(/\\/g, '/')
-    .match(/^solutions\/week-(\d{2})\/([a-z]+)-([A-Za-z0-9_]+)\/([^/]+)\/(.+)$/);
+    .match(/^solutions\/week-(\d{2})\/([a-z]+)-([A-Za-z0-9_-]+)\/([^/]+)\/(.+)$/);
   if (!m) return null;
   const [, week, pKey, number, author, rest] = m;
   return {
@@ -127,6 +182,15 @@ export function parseSolutionPath(filePath) {
     dir: `solutions/week-${week}/${pKey}-${number}/${author}`,
     problemDir: `solutions/week-${week}/${pKey}-${number}`,
   };
+}
+
+/** 풀이별 하위 폴더 이름에 허용되는 문자. */
+export const SOLUTION_VARIANT_RE = /^(?!\.{1,2}$)[A-Za-z0-9._-]+$/;
+
+/** 본인 폴더에 바로 둔 파일은 본인 폴더, 그 아래의 파일은 첫 하위 폴더가 풀이 루트다. */
+export function solutionRoot(parsed) {
+  const slash = parsed.file.indexOf('/');
+  return slash === -1 ? parsed.dir : `${parsed.dir}/${parsed.file.slice(0, slash)}`;
 }
 
 /** 제출 및 현황 집계 대상으로 인정하는 풀이 파일인지 확인한다. */
