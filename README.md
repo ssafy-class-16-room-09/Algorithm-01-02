@@ -96,14 +96,14 @@ solutions/
 
 <!-- algo-study:board:start -->
 
-> 마지막 갱신: 2026-12-03 · 등록된 문제 50개
+> 마지막 갱신: 2026-12-06 · 등록된 문제 50개
 
 ### 🏆 제출 순위
 
 | 순위 | 스터디원 | 푼 문제 | 진행률 |
 | --- | --- | --- | --- |
 | 🥇 | [@codeforchoi](https://github.com/codeforchoi) | 39 / 50 | 78% |
-| 🥈 | [@algoORgoal](https://github.com/algoORgoal) | 4 / 50 | 8% |
+| 🥈 | [@algoORgoal](https://github.com/algoORgoal) | 5 / 50 | 10% |
 
 ### 📚 주차별 문제
 
@@ -157,7 +157,7 @@ solutions/
 
 | 문제 | 이슈 | 제출 | 제출자 |
 | --- | --- | --- | --- |
-| [프로그래머스 12982 · 예산](https://school.programmers.co.kr/learn/courses/30/lessons/12982) | [#92](https://github.com/ssafy-class-16-room-09/Algorithm-01-02/issues/92) | 1 | [@codeforchoi](https://github.com/codeforchoi) |
+| [프로그래머스 12982 · 예산](https://school.programmers.co.kr/learn/courses/30/lessons/12982) | [#92](https://github.com/ssafy-class-16-room-09/Algorithm-01-02/issues/92) | 2 | [@algoORgoal](https://github.com/algoORgoal), [@codeforchoi](https://github.com/codeforchoi) |
 | [프로그래머스 17680 · [1차] 캐시](https://school.programmers.co.kr/learn/courses/30/lessons/17680) | [#94](https://github.com/ssafy-class-16-room-09/Algorithm-01-02/issues/94) | 1 | [@codeforchoi](https://github.com/codeforchoi) |
 | [프로그래머스 42883 · 큰 수 만들기](https://school.programmers.co.kr/learn/courses/30/lessons/42883) | [#93](https://github.com/ssafy-class-16-room-09/Algorithm-01-02/issues/93) | 1 | [@codeforchoi](https://github.com/codeforchoi) |
 
