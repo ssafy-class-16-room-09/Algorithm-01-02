@@ -96,18 +96,29 @@ solutions/
 
 <!-- algo-study:board:start -->
 
-> 마지막 갱신: 2026-12-06 · 등록된 문제 50개
+> 마지막 갱신: 2026-12-10 · 등록된 문제 53개
 
 ### 🏆 제출 순위
 
 | 순위 | 스터디원 | 푼 문제 | 진행률 |
 | --- | --- | --- | --- |
-| 🥇 | [@codeforchoi](https://github.com/codeforchoi) | 39 / 50 | 78% |
-| 🥈 | [@algoORgoal](https://github.com/algoORgoal) | 6 / 50 | 12% |
+| 🥇 | [@codeforchoi](https://github.com/codeforchoi) | 39 / 53 | 74% |
+| 🥈 | [@algoORgoal](https://github.com/algoORgoal) | 6 / 53 | 11% |
 
 ### 📚 주차별 문제
 
 <details open>
+<summary><b>week-19</b> (3문제)</summary>
+
+| 문제 | 이슈 | 제출 | 제출자 |
+| --- | --- | --- | --- |
+| [백준 1697 · 숨바꼭질](https://acmicpc.net/problem/1697) | [#136](https://github.com/ssafy-class-16-room-09/Algorithm-01-02/issues/136) | 0 | - |
+| [백준 4179 · 불!](https://acmicpc.net/problem/4179) | [#138](https://github.com/ssafy-class-16-room-09/Algorithm-01-02/issues/138) | 0 | - |
+| [백준 7576 · 토마토](https://acmicpc.net/problem/7576) | [#137](https://github.com/ssafy-class-16-room-09/Algorithm-01-02/issues/137) | 0 | - |
+
+</details>
+
+<details>
 <summary><b>week-18</b> (4문제)</summary>
 
 | 문제 | 이슈 | 제출 | 제출자 |
